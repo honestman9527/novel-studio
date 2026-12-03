@@ -32,7 +32,7 @@ novel-studio/
 
 ## 安装
 
-下载该仓库命名文件夹命名为`novel-studio`，放进合适的目录（pi实例）
+下载该仓库命名文件夹命名为`novel-studio`，放进合适的目录（以pi为例）
 
 ```sh
 # pi / Agent Skills 通用
