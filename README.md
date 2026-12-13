@@ -29,10 +29,13 @@ novel-studio/
 │       ├── progress.md       进度档（含草稿待落盘变更栏）
 │       └── summaries.md      章节摘要（超长篇可拆为 summaries/vol-*.md）
 ├── scripts/
-│   ├── novel_check.py        项目体检脚本（Python ≥3.8，仅标准库）
-│   └── novel_context.py      长篇上下文按需打包助手（可选，Python ≥3.8，仅标准库）
+│   ├── novel_check.py        项目体检脚本（Python ≥3.8，仅标准库，支持 uv run）
+│   ├── novel_check.mjs       项目体检脚本 JS 版（零依赖，兼容 Node ≥18 / Bun / Deno）
+│   ├── novel_context.py      长篇上下文按需打包助手（可选，Python ≥3.8，支持 uv run）
+│   └── novel_context.mjs     长篇上下文按需打包助手 JS 版（可选，零依赖）
 └── tests/
-    └── test_novel_check.py   脚本单元测试（Python 标准库 unittest）
+    ├── test_novel_check.py   Python 脚本单元测试（标准库 unittest）
+    └── test_novel_check.mjs  JS 脚本单元测试与 Python/JS 输出一致性校验（node:test）
 ```
 
 ## 安装
@@ -46,7 +49,7 @@ cp -r novel-studio ~/.pi/agent/skills/       # 用户级（pi）
 cp -r novel-studio <项目>/.agents/skills/    # Agent Skills 通用位置
 ```
 
-无外部依赖；体检脚本与测试只需 Python ≥3.8。
+无外部依赖；脚本同时支持 **Python（≥3.8）**、**`uv`**（未装系统 Python 时自动回退）以及 **JavaScript 运行时（Node.js ≥18 / Bun / Deno）**。
 
 ## 使用
 
@@ -76,28 +79,26 @@ cp -r novel-studio <项目>/.agents/skills/    # Agent Skills 通用位置
 
 档案按篇幅裁剪：短篇可简化为 `archive.md` + 单个正文文件；长篇**必须**维护时间线、知情人名单、章节摘要，50 章以上按卷拆分并采用定向检索。详见 [references/memory.md](references/memory.md)。
 
-## 体检脚本
+## 体检与打包脚本
 
-只报告，不改任何文件。兼容英文默认命名、中文旧名（`设定.md`、`追踪/`、`正文/第NNN章-*.md`）、短篇单正文文件、独立 `glossary.md` 与按卷分文件 `tracking/summaries/*.md`。
+只读，零第三方依赖。兼容英文默认命名、中文旧名（`设定.md`、`追踪/`、`正文/第NNN章-*.md`）、短篇单文件、独立 `glossary.md` 与分卷 `tracking/summaries/*.md`。
+
+运行时按序支持 **Python ≥3.8** → **`uv run --no-project`**（`.py` 内嵌 PEP 723 元数据）→ **JS 运行时**（`node` ≥18 / `bun` / `deno run --allow-read`，改跑等价 `.mjs`）：
 
 ```sh
+# 项目体检（退出码：0 无错误 / 1 有错误 / 2 参数问题）
 python scripts/novel_check.py <书目录> [--tier short|medium|long] [--json]
+uv run --no-project scripts/novel_check.py <书目录> [--tier short|medium|long] [--json]
+node scripts/novel_check.mjs <书目录> [--tier short|medium|long] [--json]
 ```
 
 检查项：
-
-- 每章 / 累计纯正文汉字数（自动排除 Markdown 标题与注释，对照目标单章字数或均值查异常短章，跳过楔子/序章/番外）
-- 档案齐全度（按篇幅档位，兼容 Markdown 加粗字段写法）
-- 残留 `<!-- -->` 模板注释提醒
-- 章号重号 / 断号（同时兼容短篇单正文文件）
-- 伏笔表字段缺失 / 逾期未收（支持 `第30–50章`、`第2卷第50章` 等范围与卷号，**主线逾期为错误**）
-- 设定与事实词典「计划揭示」逾期提醒
-- 长篇章节摘要覆盖率（支持单文件与按卷分文件，自动宽容当前草稿章）
-- 进度档与实际章节同步（支持草稿/定稿状态识别）
-- 活跃档案体积提醒（单份档案超过约 1.2 万字或单文件摘要超 40 章时温和提示拆档/归档，不阻断）
-- AI 味启发式扫描（非重叠最长匹配标记词密度 + 排除对话与降低角色名误报的叙事段首重复，仅提示，人工复核）
-
-退出码：`0` 无错误 / `1` 有错误 / `2` 参数问题；`--json` 供程序化处理。
+- 纯正文汉字数（排除标题与注释，查异常短章，跳过楔子/序章/番外）
+- 按档位查档案齐全度、残留 `<!-- -->` 模板注释、章号重号/断号
+- 伏笔表字段与逾期（支持范围/卷号，**主线逾期报错**）及词典「计划揭示」逾期
+- 长篇摘要覆盖率（兼容分卷，宽容当前草稿章）与进度档同步
+- 活跃档案偏胖提醒（超 ~1.2 万字或单文件摘要超 40 章时温和提示拆档）
+- AI 味启发式扫描（非重叠标记词密度 + 叙事段首重复，仅提示，人工复核）
 
 输出示例：
 
@@ -114,20 +115,23 @@ python scripts/novel_check.py <书目录> [--tier short|medium|long] [--json]
   ⚠️  进度档写「第40章」，实际最新为第42章，进度未同步
 ```
 
-### 长篇上下文按需打包（可选）
+### 长篇上下文按需打包（50 章+可选）
 
-短中篇和连载前期无需使用；当长篇写到 50 章以上、档案变重时，可一行命令按字数预算切出「下一章真正需要的上下文」，避免在对话里反复翻阅整份大档案：
+长篇档案变胖时，按字数预算切出出场人物、活跃伏笔、命中词典与早期摘要（大章制自动降级更早章节为摘要）；支持同上 `python` / `uv run --no-project` / `node`（`.mjs`）：
 
 ```sh
 python scripts/novel_context.py <书目录> [--chapter N] [--chars 人物1,人物2] [--keywords 词1,词2] [--budget 15000]
+node scripts/novel_context.mjs <书目录> [--chapter N] [--chars 人物1,人物2] [--keywords 词1,词2] [--budget 15000]
 ```
-
-自动过滤已回收伏笔与归档区、仅提取出场/活跃人物卡和命中词典与早期摘要，大章制时自动在预算内对更早章节降级为摘要。
 
 ### 运行单元测试
 
 ```sh
+# Python 测试（或用 uv run --no-project python -m unittest discover -s tests -v）
 python -m unittest discover -s tests -v
+
+# JS 测试（含 Python/JS 输出一致性校验）
+node --test tests/test_novel_check.mjs
 ```
 
 ## 设计原则
