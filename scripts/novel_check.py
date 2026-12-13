@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.8"
+# dependencies = []
+# ///
 """novel_check.py — 通用中文小说项目体检（仅标准库，Python >= 3.8）
 
 用法：
     python novel_check.py <书目录> [--tier short|medium|long] [--json]
+    uv run --no-project novel_check.py <书目录> [--tier short|medium|long] [--json]
 
 检查项（只报告，不改任何文件）：
     1. 字数统计：每章纯正文汉字数 + 全书累计，对照目标单章字数或均值查异常短章
@@ -384,7 +389,7 @@ def check_archive_bloat(book: Path):
         (("characters.md", "人物.md"), "卷末可顺手将长期退场配角迁到独立 archive/ 文件（同文件末尾归档仍占读取体积）"),
         (("tracking/foreshadowing.md", "追踪/伏笔.md"), "卷末可顺手把已回收/弃用伏笔迁到 tracking/archive/ 保持活跃表轻快"),
         (("tracking/timeline.md", "追踪/时间线.md"), "卷末可把往卷流水账和已公开旧秘密迁到 tracking/archive/，仅留当前卷与最新快照"),
-        (("glossary.md", "词典.md", "设定词典.md"), "写新章前可用 scripts/novel_context.py 按需切片读取，避免整表塞入上下文"),
+        (("glossary.md", "词典.md", "设定词典.md"), "写新章前可用 scripts/novel_context.py（或 novel_context.mjs）按需切片读取，避免整表塞入上下文"),
     ]
     for rels, hint in file_hints:
         for rel in rels:

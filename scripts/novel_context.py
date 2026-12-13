@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.8"
+# dependencies = []
+# ///
 """novel_context.py — 长篇中文小说上下文按需打包助手（仅标准库，Python >= 3.8）
 
 定位：可选的省力工具，小书或前期无需使用；当长篇档案变胖、不想让 Agent
@@ -8,6 +12,7 @@
     python novel_context.py <书目录> [--chapter N] [--chars 人物1,人物2]
                                     [--keywords 词1,词2] [--budget 15000]
                                     [--recent-budget 9000] [--json]
+    uv run --no-project novel_context.py <书目录> [参数同上]
 """
 import argparse
 import json
